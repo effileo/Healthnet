@@ -1,0 +1,377 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+  previewFeatures = ["driverAdapters"]
+}
+
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+
+// ENUMS
+
+enum UserRole {
+  ADMIN
+  DOCTOR
+  PATIENT
+  FIRST_RESPONDER 
+}
+
+enum AppointmentStatus {
+    SCHEDULED
+    CONFIRMED
+    COMPLETED
+    CANCELLED
+    NO_SHOW
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum BloodType {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  AB_POS
+  AB_NEG
+  O_POS
+  O_NEG
+}
+
+enum FacilityType {
+  HOSPITAL
+  CLINIC
+  LAB
+  PHARMACY
+}
+
+enum AdminLevel {
+  SUPER_ADMIN
+  AdMIN
+}
+
+enum InsuranceStatus {
+  INSURED
+  UNINSURED
+}
+
+enum AssignmentStatus {
+  ACTIVE
+  CANCELED
+}
+
+
+enum AllergySeverity {
+
+  MILD
+  SEVERE
+
+}
+
+enum LabResultStatus {
+  PENDING
+  COMPLETED
+  CRITICAL
+}
+
+enum Severity {
+  MILD
+  MODERATE
+  SEVERE
+  CRITICAL
+}
+
+
+// CORE USER
+
+model User {
+  
+    id           Int      @id @default(autoincrement())
+    userName     String   @map ("user_name") @unique
+    firstName    String
+    lastName     String
+    email        String   @unique
+    passwordHash String   @map("password_hash")
+    phone        String?
+    role         UserRole
+    status       String   @default("active")
+    createdAt    DateTime @default(now()) @map("created_at")
+    updatedAt    DateTime @updatedAt @map("updated_at")
+
+
+      //Password resets
+    passwordResetToken   String?   @unique
+    passwordResetExpires DateTime?
+
+    patient       Patient?
+    doctor        Doctor?
+    admin         Admin?
+    labUploads    LabResult[] @relation("LabUploader")
+    activityLogs  ActivityLog[]
+
+
+  @@map("users")
+}
+
+
+// PATIENT
+
+model Patient {
+  id               Int             @id @default(autoincrement())
+  upi              String?         @unique @map("patient_code") // Unique Patient Identifier 
+  userId           Int             @unique @map("user_id")
+  dob              DateTime?
+  gender           Gender?
+  address          String?
+  qrToken          String?         @unique @map("qr_token")    // For tokenized QR links [cite: 141]
+ 
+  
+  insuranceStatus   InsuranceStatus @default(UNINSURED) @map("insurance_status")
+
+
+  createdAt        DateTime        @default(now()) @map("created_at")
+  user User @relation(fields: [userId], references: [id])
+  diagnoses     Diagnosis[]
+  labResults    LabResult[]
+  appointments  Appointment[]
+  emergencyInfo EmergencyInfo?
+  assignments   Assignment[]
+  allergies     Allergy []
+
+  @@map("patients")
+}
+
+
+// DOCTOR
+model Doctor {
+  id             Int      @id @default(autoincrement())
+  userId         Int      @unique @map("user_id")
+  specialization String?
+  licenseNo      String?  @map("license_no")
+  doctorId       String?   @map("doctor_id")
+  bio            String?   @db.Text
+
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id])
+
+  doctorFacilities DoctorFacility[]
+  diagnoses        Diagnosis[]
+  appointments     Appointment[]
+  assignments      Assignment[]
+  labResults       LabResult[]
+
+  @@map("doctors")
+}
+
+
+// FACILITY
+model Facility {
+  id              Int          @id @default(autoincrement())
+  name            String
+  facilityType    FacilityType @map("facility_type")
+  region          String?
+  email           String?  
+  locationAddress String?      @map("location_address")
+  contactPhone    String?      @map("contact_phone")
+  licenseNumber   String?      @map("license_number")
+  createdAt       DateTime     @default(now()) @map("created_at")
+
+  doctorFacilities DoctorFacility[]
+  diagnoses        Diagnosis[]
+  labResults       LabResult[]
+  appointments     Appointment[]
+  admins           Admin[]
+  assigments       Assignment[]
+
+  @@map("facilities")
+}
+
+
+// DOCTOR ↔ FACILITY
+
+model DoctorFacility {
+  id         Int      @id @default(autoincrement())
+  doctorId   Int      @map("doctor_id")
+  facilityId Int      @map("facility_id")
+  schedule   Json?
+  status     String   @default("active")
+  joinedAt   DateTime @default(now()) @map("joined_at")
+
+  doctor   Doctor   @relation(fields: [doctorId], references: [id])
+  facility Facility @relation(fields: [facilityId], references: [id])
+
+  @@unique([doctorId, facilityId])
+  @@map("doctor_facilities")
+}
+
+// MEDICAL RECORDS
+
+model Diagnosis {
+  id                 Int      @id @default(autoincrement())
+  patientId          Int      @map("patient_id")
+  doctorId           Int      @map("doctor_id")
+  facilityId         Int      @map("facility_id")
+  diagnosisId        String?  @map ("diagnoses_id")  
+
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  symptoms          String          @db.Text
+  disease_name      String          @map("disease_name") @db.VarChar(200) // For search/filtering
+  medications       String        @db.Text
+  suggestions       String?         @db.Text
+  conclusion        String?         @db.Text
+  severity          Severity        @default(MILD)
+  emergencyVisibilty Boolean     @default(false)
+
+  patient  Patient  @relation(fields: [patientId], references: [id])
+  doctor   Doctor   @relation(fields: [doctorId], references: [id])
+  facility Facility @relation(fields: [facilityId], references: [id])
+
+  @@map("diagnoses")
+}
+
+
+//lab result 
+model LabResult {
+  id          Int      @id @default(autoincrement())
+  patientId   Int      @map("patient_id")
+  doctorId    Int?     @map("doctor_id")
+  facilityId  Int      @map("facility_id")
+  createdById Int      @map("created_by") // Can be User with Role LAB_TECH or DOCTOR
+  filePath    String   @map("file_path")
+  resultType  String?
+  labResultId String?  @map("lab_result_id")
+  status      LabResultStatus @default(PENDING)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  patient  Patient  @relation(fields: [patientId], references: [id])
+  doctor   Doctor?  @relation(fields: [doctorId], references: [id])
+  facility Facility @relation(fields: [facilityId], references: [id])
+  createdBy User     @relation("LabUploader", fields: [createdById], references: [id])
+
+  @@index([patientId])
+  @@index([createdById])
+  @@map("lab_results")
+}
+
+// APPOINTMENT
+
+model Appointment {
+  id         Int               @id @default(autoincrement())
+  doctorId   Int               @map("doctor_id")
+  patientId  Int               @map("patient_id")
+  facilityId Int               @map("facility_id")
+  startTime   DateTime          @map("start_time") @default(now())
+  endTime     DateTime          @map ("end_time")
+  reason     String?
+  status     AppointmentStatus @default(SCHEDULED)
+
+  patient  Patient  @relation(fields: [patientId], references: [id])
+  doctor   Doctor   @relation(fields: [doctorId], references: [id])
+  facility Facility @relation(fields: [facilityId], references: [id])
+
+  @@map("appointments")
+}
+
+
+// EMERGENCY INFO (QR SAFE) 
+
+model EmergencyInfo {
+  id               Int        @id @default(autoincrement())
+  patientId        Int        @unique @map("patient_id")
+  bloodType        BloodType? @map("blood_type")
+  chronicDiseases  String?    @map("chronic_diseases") @db.Text
+  
+
+  
+  // Structured Contact Info
+  emergencyContactName      String?    @map("emergency_contact_name")
+  emergencyContactPhone     String?    @map("emergency_contact_phone")
+  emergencyContactRelation  String?    @map("emergency_contact_relation")
+  
+  medicalDirectives String?   @map("medical_directives") @db.Text // e.g., DNAR or specific wishes
+
+  lastUpdatedAt    DateTime   @updatedAt @map("last_updated_at")
+  createdAt        DateTime   @default(now()) @map("created_at")
+ 
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@map("emergency_info")
+}
+
+
+// ASSIGNMENTS (Doctor ↔ Patient)
+model Assignment {
+  id           Int      @id @default(autoincrement())
+  doctorId     Int      @map("doctor_id")
+  patientId    Int      @map("patient_id")
+  assignedDate DateTime @default(now()) @map("assigned_date")
+  facilityId   Int              @map("facility_id") 
+
+  assignedById Int      @map("assigned_by")
+  assignedBy   Admin    @relation(fields: [assignedById], references: [id])
+  status       AssignmentStatus @default(ACTIVE)
+
+  doctor  Doctor  @relation(fields: [doctorId], references: [id])
+  patient Patient @relation(fields: [patientId], references: [id])
+  facility Facility @relation (fields:[facilityId],references:[id])
+
+ 
+  @@map("assignments")
+}
+
+
+// ADMIN
+
+model Admin {
+  id         Int         @id @default(autoincrement())
+  userId     Int         @unique @map("user_id")
+  facilityId Int         @map("facility_id")
+  adminLevel AdminLevel? @map("admin_level")
+  department String?
+
+  user     User     @relation(fields: [userId], references: [id])
+  facility Facility @relation(fields: [facilityId], references: [id])
+  assignments      Assignment[]
+
+  @@map("admins")
+}
+
+
+model Allergy {
+  id        Int             @id @default(autoincrement())
+  allergey String        
+  severity  AllergySeverity
+  notes     String?
+  patientId Int             @map("patient_id")
+  patient   Patient         @relation(fields: [patientId], references: [id])
+
+  @@map("allergies")
+}
+
+model ActivityLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @map("user_id")
+  action    String   // e.g., "QR_SCAN", "LOGIN", "RECORD_VIEW"
+  details   String?  @db.Text
+  ipAddress String?  @map("ip_address")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User?    @relation(fields: [userId], references: [id])
+
+  @@map("activity_logs")
+}

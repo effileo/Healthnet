@@ -1,0 +1,465 @@
+import type {
+    AdminUser,
+    DoctorUser,
+    PatientUser,
+    LabTechnicianUser,
+    Diagnosis,
+    LabResult,
+    Appointment,
+    MedicalRecord,
+    EmergencyInfo,
+    Facility,
+    AuditLog,
+    SystemStats,
+    Medication,
+} from "./types"
+
+// Mock Patients
+export const mockPatients: PatientUser[] = [
+    {
+        id: "P001",
+        firstName: "Abebe",
+        lastName: "Kebede",
+        email: "abebe.kebede@email.com",
+        phone: "+251911234567",
+        role: "patient",
+        isActive: true,
+        createdAt: "2024-01-15T08:30:00Z",
+        lastLogin: "2024-12-24T14:20:00Z",
+        dateOfBirth: "1985-03-20",
+        bloodType: "O+",
+        upi: "ETH-P-001-2024",
+        qrCode: "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCI+PC9zdmc+",
+        assignedDoctorId: "D001",
+        emergencyContact: {
+            name: "Tigist Kebede",
+            phone: "+251911234568",
+            relationship: "Spouse",
+        },
+    },
+    {
+        id: "P002",
+        firstName: "Sara",
+        lastName: "Ahmed",
+        email: "sara.ahmed@email.com",
+        phone: "+251922345678",
+        role: "patient",
+        isActive: true,
+        createdAt: "2024-02-10T10:15:00Z",
+        lastLogin: "2024-12-25T09:00:00Z",
+        dateOfBirth: "1990-07-15",
+        bloodType: "A+",
+        upi: "ETH-P-002-2024",
+        qrCode: "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCI+PC9zdmc+",
+        assignedDoctorId: "D001",
+        emergencyContact: {
+            name: "Mohammed Ahmed",
+            phone: "+251922345679",
+            relationship: "Brother",
+        },
+    },
+    {
+        id: "P003",
+        firstName: "Tadesse",
+        lastName: "Gemechu",
+        email: "tadesse.gemechu@email.com",
+        phone: "+251933456789",
+        role: "patient",
+        isActive: true,
+        createdAt: "2023-11-20T14:45:00Z",
+        lastLogin: "2024-12-23T16:30:00Z",
+        dateOfBirth: "1978-12-05",
+        bloodType: "B+",
+        upi: "ETH-P-003-2023",
+        qrCode: "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCI+PC9zdmc+",
+        assignedDoctorId: "D001",
+        emergencyContact: {
+            name: "Almaz Gemechu",
+            phone: "+251933456790",
+            relationship: "Mother",
+        },
+    },
+    {
+        id: "P004",
+        firstName: "Fatuma",
+        lastName: "Hassan",
+        email: "fatuma.hassan@email.com",
+        phone: "+251944567890",
+        role: "patient",
+        isActive: true,
+        createdAt: "2024-03-05T11:20:00Z",
+        dateOfBirth: "1995-05-25",
+        bloodType: "AB+",
+        upi: "ETH-P-004-2024",
+        qrCode: "data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCI+PC9zdmc+",
+        assignedDoctorId: "D002",
+        emergencyContact: {
+            name: "Ahmed Hassan",
+            phone: "+251944567891",
+            relationship: "Father",
+        },
+    },
+]
+
+// Mock Doctors
+export const mockDoctors: DoctorUser[] = [
+    {
+        id: "D001",
+        firstName: "Hana",
+        lastName: "Tesfaye",
+        email: "hana.tesfaye@healthnet.gov.et",
+        phone: "+251911111111",
+        role: "doctor",
+        isActive: true,
+        createdAt: "2023-06-01T08:00:00Z",
+        lastLogin: "2024-12-25T07:30:00Z",
+        specialization: "General Practice",
+        licenseNumber: "MD-ETH-12345",
+        facilityId: "F001",
+        assignedPatients: 24,
+    },
+    {
+        id: "D002",
+        firstName: "Yohannes",
+        lastName: "Mengistu",
+        email: "yohannes.mengistu@healthnet.gov.et",
+        phone: "+251922222222",
+        role: "doctor",
+        isActive: true,
+        createdAt: "2023-08-15T09:00:00Z",
+        lastLogin: "2024-12-24T18:00:00Z",
+        specialization: "Cardiology",
+        licenseNumber: "MD-ETH-23456",
+        facilityId: "F001",
+        assignedPatients: 18,
+    },
+]
+
+// Mock Lab Technicians
+export const mockLabTechnicians: LabTechnicianUser[] = [
+    {
+        id: "L001",
+        firstName: "Tigist",
+        lastName: "Assefa",
+        email: "tigist.assefa@healthnet.gov.et",
+        phone: "+251933333333",
+        role: "lab_technician",
+        isActive: true,
+        createdAt: "2023-09-01T08:00:00Z",
+        lastLogin: "2024-12-25T08:00:00Z",
+        certificationNumber: "LAB-ETH-11111",
+        facilityId: "F001",
+    },
+    {
+        id: "L002",
+        firstName: "Dawit",
+        lastName: "Bekele",
+        email: "dawit.bekele@healthnet.gov.et",
+        phone: "+251944444444",
+        role: "lab_technician",
+        isActive: true,
+        createdAt: "2024-01-10T09:00:00Z",
+        certificationNumber: "LAB-ETH-22222",
+        facilityId: "F002",
+    },
+]
+
+// Mock Admins
+export const mockAdmins: AdminUser[] = [
+    {
+        id: "A001",
+        firstName: "Mekonnen",
+        lastName: "Wolde",
+        email: "mekonnen.wolde@healthnet.gov.et",
+        phone: "+251955555555",
+        role: "admin",
+        isActive: true,
+        createdAt: "2023-01-01T08:00:00Z",
+        lastLogin: "2024-12-25T07:00:00Z",
+        permissions: ["user_management", "system_settings", "view_audit_logs", "manage_facilities"],
+        facilityIds: ["F001", "F002", "F003"],
+    },
+]
+
+// Mock Medications
+export const mockMedications: Medication[] = [
+    {
+        id: "MED001",
+        name: "Metformin",
+        dosage: "500mg",
+        frequency: "Twice daily",
+        startDate: "2024-11-01",
+        prescribedBy: "D001",
+    },
+    {
+        id: "MED002",
+        name: "Lisinopril",
+        dosage: "10mg",
+        frequency: "Once daily",
+        startDate: "2024-10-15",
+        prescribedBy: "D001",
+    },
+    {
+        id: "MED003",
+        name: "Atorvastatin",
+        dosage: "20mg",
+        frequency: "Once daily at bedtime",
+        startDate: "2024-09-20",
+        prescribedBy: "D002",
+    },
+]
+
+// Mock Diagnoses
+export const mockDiagnoses: Diagnosis[] = [
+    {
+        id: "DIAG001",
+        patientId: "P001",
+        doctorId: "D001",
+        date: "2024-12-18",
+        condition: "Type 2 Diabetes Mellitus",
+        severity: "moderate",
+        notes: "Controlled with medication. Regular monitoring required.",
+        treatment: "Metformin 500mg twice daily, dietary modifications, exercise regimen",
+        medications: [mockMedications[0]],
+    },
+    {
+        id: "DIAG002",
+        patientId: "P003",
+        doctorId: "D001",
+        date: "2024-12-20",
+        condition: "Hypertensive Crisis",
+        severity: "critical",
+        notes: "Emergency admission. BP 180/120. Immediate treatment initiated.",
+        treatment: "IV antihypertensives, continuous monitoring",
+        medications: [mockMedications[1]],
+    },
+]
+
+// Mock Lab Results
+export const mockLabResults: LabResult[] = [
+    {
+        id: "LAB001",
+        patientId: "P001",
+        testType: "Fasting Blood Glucose",
+        orderedBy: "D001",
+        uploadedBy: "L001",
+        status: "abnormal",
+        priority: "routine",
+        orderedDate: "2024-12-15",
+        completedDate: "2024-12-18",
+        results: {
+            value: "145",
+            unit: "mg/dL",
+            referenceRange: "70-100 mg/dL",
+            notes: "Elevated glucose levels. Recommend medication adjustment.",
+        },
+        fileUrl: "/mock-files/lab-result-001.pdf",
+    },
+    {
+        id: "LAB002",
+        patientId: "P002",
+        testType: "Lipid Panel",
+        orderedBy: "D001",
+        uploadedBy: "L001",
+        status: "normal",
+        priority: "routine",
+        orderedDate: "2024-12-16",
+        completedDate: "2024-12-18",
+        results: {
+            value: "Normal",
+            unit: "",
+            referenceRange: "Within normal limits",
+        },
+        fileUrl: "/mock-files/lab-result-002.pdf",
+    },
+    {
+        id: "LAB003",
+        patientId: "P003",
+        testType: "HbA1c",
+        orderedBy: "D001",
+        uploadedBy: "L001",
+        status: "abnormal",
+        priority: "urgent",
+        orderedDate: "2024-12-17",
+        completedDate: "2024-12-18",
+        results: {
+            value: "8.2",
+            unit: "%",
+            referenceRange: "< 5.7%",
+            notes: "Poor glycemic control. Immediate intervention needed.",
+        },
+        fileUrl: "/mock-files/lab-result-003.pdf",
+    },
+    {
+        id: "LAB004",
+        patientId: "P004",
+        testType: "HbA1c",
+        orderedBy: "D002",
+        status: "pending",
+        priority: "stat",
+        orderedDate: "2024-12-25T07:30:00Z",
+    },
+    {
+        id: "LAB005",
+        patientId: "P001",
+        testType: "Liver Function Test",
+        orderedBy: "D001",
+        status: "pending",
+        priority: "urgent",
+        orderedDate: "2024-12-25T06:00:00Z",
+    },
+]
+
+// Mock Appointments
+export const mockAppointments: Appointment[] = [
+    {
+        id: "APT001",
+        patientId: "P001",
+        doctorId: "D001",
+        date: "2024-12-28",
+        time: "09:00",
+        reason: "Follow-up consultation",
+        status: "upcoming",
+        createdAt: "2024-12-20T10:00:00Z",
+    },
+    {
+        id: "APT002",
+        patientId: "P002",
+        doctorId: "D001",
+        date: "2024-12-25",
+        time: "10:00",
+        reason: "Lab review",
+        status: "upcoming",
+        createdAt: "2024-12-22T14:30:00Z",
+    },
+    {
+        id: "APT003",
+        patientId: "P003",
+        doctorId: "D001",
+        date: "2024-12-25",
+        time: "11:30",
+        reason: "Consultation",
+        status: "completed",
+        notes: "Patient stable. Continue current treatment.",
+        createdAt: "2024-12-20T09:00:00Z",
+    },
+]
+
+// Mock Facilities
+export const mockFacilities: Facility[] = [
+    {
+        id: "F001",
+        name: "Black Lion Specialized Hospital",
+        type: "hospital",
+        region: "Addis Ababa",
+        city: "Addis Ababa",
+        address: "Lideta Subcity",
+        phone: "+251111234567",
+        email: "info@blacklion.gov.et",
+        totalDoctors: 89,
+        totalLabTechs: 23,
+        isActive: true,
+    },
+    {
+        id: "F002",
+        name: "St. Paul's Hospital",
+        type: "hospital",
+        region: "Addis Ababa",
+        city: "Addis Ababa",
+        address: "Gulele Subcity",
+        phone: "+251112345678",
+        email: "info@stpauls.gov.et",
+        totalDoctors: 67,
+        totalLabTechs: 19,
+        isActive: true,
+    },
+]
+
+// Mock System Stats
+export const mockSystemStats: SystemStats = {
+    totalPatients: 2847,
+    activeDoctors: 156,
+    labTechnicians: 42,
+    facilities: 28,
+    newRegistrationsToday: 24,
+    activeSessions: 89,
+    emergencyAccessesToday: 7,
+    trends: {
+        patients: { value: 12, isPositive: true },
+        doctors: { value: 4, isPositive: true },
+    },
+}
+
+// Mock Audit Logs
+export const mockAuditLogs: AuditLog[] = [
+    {
+        id: "AUD001",
+        userId: "D001",
+        userName: "Dr. Hana Tesfaye",
+        action: "VIEWED_PATIENT_RECORD",
+        resource: "patient",
+        resourceId: "P001",
+        timestamp: "2024-12-25T08:30:00Z",
+        ipAddress: "192.168.1.100",
+        details: "Viewed medical history",
+    },
+    {
+        id: "AUD002",
+        userId: "L001",
+        userName: "Tigist Assefa",
+        action: "UPLOADED_LAB_RESULT",
+        resource: "lab_result",
+        resourceId: "LAB001",
+        timestamp: "2024-12-25T09:15:00Z",
+        ipAddress: "192.168.1.105",
+        details: "Uploaded blood glucose test results",
+    },
+]
+
+// Mock Emergency Info
+export const mockEmergencyInfo: Record<string, EmergencyInfo> = {
+    P001: {
+        patientId: "P001",
+        bloodType: "O+",
+        allergies: ["Penicillin", "Shellfish"],
+        chronicConditions: ["Type 2 Diabetes", "Hypertension"],
+        currentMedications: [mockMedications[0], mockMedications[1]],
+        emergencyContact: {
+            name: "Tigist Kebede",
+            phone: "+251911234568",
+            relationship: "Spouse",
+        },
+        lastUpdated: "2024-12-20T10:00:00Z",
+        criticalNotes: "Monitor blood sugar levels closely. No penicillin-based antibiotics.",
+    },
+    P003: {
+        patientId: "P003",
+        bloodType: "B+",
+        allergies: ["Aspirin"],
+        chronicConditions: ["Hypertension", "Coronary Artery Disease"],
+        currentMedications: [mockMedications[1], mockMedications[2]],
+        emergencyContact: {
+            name: "Almaz Gemechu",
+            phone: "+251933456790",
+            relationship: "Mother",
+        },
+        lastUpdated: "2024-12-23T14:00:00Z",
+        criticalNotes: "CRITICAL: Recent hypertensive crisis. Requires immediate BP monitoring.",
+    },
+}
+
+// Export all mock data
+export const mockData = {
+    patients: mockPatients,
+    doctors: mockDoctors,
+    labTechnicians: mockLabTechnicians,
+    admins: mockAdmins,
+    diagnoses: mockDiagnoses,
+    labResults: mockLabResults,
+    appointments: mockAppointments,
+    facilities: mockFacilities,
+    systemStats: mockSystemStats,
+    auditLogs: mockAuditLogs,
+    emergencyInfo: mockEmergencyInfo,
+    medications: mockMedications,
+}
